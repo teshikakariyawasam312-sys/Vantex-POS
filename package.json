@@ -1,0 +1,17 @@
+{
+  "name": "vantex-pos",
+  "version": "1.0.0",
+  "description": "Vantex POS - Mobile Point of Sale with Barcode Scanner, Receipt Folders, Themes & Google Sign-In",
+  "scripts": {
+    "cap:sync": "npx cap sync android",
+    "cap:open": "npx cap open android",
+    "build:apk": "cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}

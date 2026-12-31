@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Vantex POS</string>
+    <string name="title_activity_main">Vantex POS</string>
+    <string name="package_name">com.vantex.pos</string>
+    <string name="custom_url_scheme">com.vantex.pos</string>
+</resources>

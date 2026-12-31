@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Vantex POS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: 'var(--brand-50)',
+              100: 'var(--brand-100)',
+              200: 'var(--brand-200)',
+              500: 'var(--brand-500)',
+              600: 'var(--brand-600)',
+              700: 'var(--brand-700)',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --brand-50: #eef2ff;
+      --brand-100: #e0e7ff;
+      --brand-200: #c7d2fe;
+      --brand-500: #6366f1;
+      --brand-600: #4f46e5;
+      --brand-700: #4338ca;
+      --glass-bg: rgba(255, 255, 255, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.65);
+      --glass-highlight: rgba(255, 255, 255, 0.85);
+      --glass-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.14);
+    }
+    html.dark {
+      --glass-bg: rgba(15, 23, 42, 0.68);
+      --glass-border: rgba(148, 163, 184, 0.18);
+      --glass-highlight: rgba(255, 255, 255, 0.12);
+      --glass-shadow: 0 14px 36px -8px rgba(0, 0, 0, 0.55);
+    }
+    * {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    input, textarea, select {
+      user-select: text;
+    }
+    body {
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+    }
+    .glass-header {
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+    }
+    .liquid-glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(26px) saturate(195%);
+      -webkit-backdrop-filter: blur(26px) saturate(195%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow), inset 0 1px 0.5px var(--glass-highlight);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes scanBeam {
+      0% { transform: translateY(0); opacity: 0.9; }
+      50% { opacity: 1; }
+      100% { transform: translateY(188px); opacity: 0.9; }
+    }
+    .scan-beam {
+      animation: scanBeam 2.1s ease-in-out infinite alternate;
+    }
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #receipt-printable, #receipt-printable * {
+        visibility: visible !important;
+      }
+      #receipt-printable {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 16px !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+  <!-- GOOGLE SIGN-IN SCREEN -->
+  <div id="auth-gate" class="fixed inset-0 z-50 flex items-center justify-center p-5 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-950 text-white">
+    <div class="w-full max-w-sm rounded-3xl bg-white/10 backdrop-blur-2xl border border-white/15 p-6 shadow-2xl">
+      <div class="flex flex-col items-center text-center">
+        <div id="auth-logo-box" class="w-16 h-16 rounded-2xl bg-brand-600 flex items-center justify-center shadow-lg shadow-brand-600/40 overflow-hidden mb-4">
+          <span id="auth-logo-inner" class="text-white font-bold text-2xl">V</span>
+        </div>
+        <h1 id="auth-app-title" class="text-2xl font-extrabold tracking-tight">Vantex POS</h1>
+        <p class="text-xs text-slate-300 mt-1">Mobile Point of Sale • Barcode &amp; Receipt Folders</p>
+      </div>
+
+      <div class="mt-6 space-y-3">
+        <button id="google-signin-btn" onclick="signInWithGoogle()" class="w-full py-3 px-4 rounded-2xl bg-white text-slate-900 font-semibold text-sm flex items-center justify-center gap-3 shadow-md active:scale-[0.99] transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+          </svg>
+          <span>Continue with Google</span>
+        </button>
+
+        <div class="pt-2 border-t border-white/10">
+          <p class="text-[11px] text-slate-300 mb-2">Quick Cashier / Demo Sign-In (Offline &amp; Sandbox Ready):</p>
+          <div class="flex gap-2">
+            <input id="demo-account-input" type="email" value="cashier@vantexpos.app" placeholder="cashier@example.com" class="flex-1 px-3 py-2 rounded-xl bg-slate-950/50 border border-white/15 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-indigo-400" />
+            <button onclick="signInDemoAccount()" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold transition">Enter</button>
+          </div>
+        </div>
+      </div>
+
+      <p id="auth-status-msg" class="text-[11px] text-amber-300 text-center mt-4 min-h-[16px]"></p>
+    </div>
+  </div>
+
+  <!-- MAIN APP SHELL -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col">
+
+    <!-- TOP GLASS HEADER -->
+    <header class="sticky top-0 z-30 glass-header border-b border-slate-200/70 dark:border-slate-800/80 px-4 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div id="header-logo-box" class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0 shadow-sm overflow-hidden">
+          <span id="header-logo-inner" class="font-bold text-sm">V</span>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 id="header-store-name" class="font-bold text-sm sm:text-base truncate">Vantex POS</h1>
+            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Live
+            </span>
+          </div>
+          <p id="header-user-label" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Signed in</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="out-of-stock-btn" onclick="openStockAlertModal()" class="relative p-2 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 transition" title="Out of Stock Alerts">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+          </svg>
+          <span id="oos-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+        </button>
+
+        <button onclick="openScanner('pos')" class="px-2.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm active:scale-95 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/>
+          </svg>
+          <span>Scan</span>
+        </button>
+
+        <button onclick="openSettingsModal()" class="p-2 rounded-xl bg-slate-200/70 dark:bg-slate-800/80 hover:bg-slate-300/70 dark:hover:bg-slate-700 transition" title="Settings">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- CONTENT AREA -->
+    <main class="flex-1 pb-36">
+
+      <!-- TAB 1: POS REGISTER -->
+      <section id="tab-pos" class="p-4 space-y-3.5 max-w-4xl mx-auto">
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+          <input id="pos-search" type="text" oninput="renderProducts()" placeholder="Search item name or scan barcode..." class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+        </div>
+
+        <div id="category-pills" class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+        <div id="product-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+      </section>
+
+      <!-- TAB 2: RECEIPT FOLDERS (ORDERS) -->
+      <section id="tab-orders" class="hidden p-4 space-y-4 max-w-3xl mx-auto">
+        <div class="grid grid-cols-2 gap-3">
+          <div class="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
+            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Today's Sales</p>
+            <p id="kpi-today-sales" class="text-lg font-extrabold text-brand-600 dark:text-indigo-400 mt-0.5">$0.00</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
+            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Receipts Saved</p>
+            <p id="kpi-total-orders" class="text-lg font-extrabold mt-0.5">0</p>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold">Receipt Folders</h2>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Grouped automatically by date folder</p>
+          </div>
+          <button onclick="exportAllReceiptFolders()" class="px-3 py-1.5 rounded-xl bg-brand-600 text-white text-xs font-semibold shadow-sm active:scale-95 transition">
+            Save All Folders (.json)
+          </button>
+        </div>
+
+        <div id="receipt-folders-list" class="space-y-3"></div>
+      </section>
+
+      <!-- TAB 3: INVENTORY -->
+      <section id="tab-inventory" class="hidden p-4 space-y-4 max-w-3xl mx-auto">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold">Inventory &amp; Barcodes</h2>
+            <p id="inv-summary-text" class="text-[11px] text-slate-500 dark:text-slate-400">0 items</p>
+          </div>
+          <button onclick="openItemModal()" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold flex items-center gap-1 shadow-sm active:scale-95 transition">
+            <span>+ Add Item</span>
+          </button>
+        </div>
+
+        <div id="inventory-list" class="space-y-2.5"></div>
+      </section>
+
+    </main>
+
+    <!-- LIQUID GLASS FLOATING CART BAR (POS TAB) -->
+    <div id="floating-cart-bar" class="fixed bottom-20 left-3 right-3 z-20 max-w-2xl mx-auto rounded-3xl liquid-glass px-4 py-3 flex items-center justify-between gap-3 transition-all">
+      <button onclick="openCartDrawer()" class="flex items-center gap-3 text-left min-w-0 flex-1">
+        <div class="relative w-10 h-10 rounded-2xl bg-brand-600 text-white flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+          </svg>
+          <span id="cart-count-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[20px] h-[20px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+        </div>
+        <div class="min-w-0">
+          <p class="text-xs font-bold truncate">View Cart &amp; Checkout</p>
+          <p id="cart-sub-summary" class="text-[11px] text-slate-600 dark:text-slate-300 truncate">No items in cart</p>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="cart-total-pill" class="text-sm font-extrabold">$0.00</span>
+        <button onclick="openCartDrawer()" class="px-3.5 py-2 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold active:scale-95 transition">
+          Pay
+        </button>
+      </div>
+    </div>
+
+    <!-- LIQUID GLASS BOTTOM NAVIGATION -->
+    <nav class="fixed bottom-3 left-3 right-3 z-30 max-w-xl mx-auto rounded-3xl liquid-glass px-2 py-1.5 grid grid-cols-3 gap-1">
+      <button id="nav-pos" onclick="switchTab('pos')" class="nav-btn py-2 rounded-2xl flex flex-col items-center justify-center gap-0.5 text-xs font-semibold bg-brand-600 text-white shadow-sm transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+        </svg>
+        <span>Register</span>
+      </button>
+
+      <button id="nav-orders" onclick="switchTab('orders')" class="nav-btn py-2 rounded-2xl flex flex-col items-center justify-center gap-0.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-white/40 dark:hover:bg-slate-800/50 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
+        </svg>
+        <span>Receipts</span>
+      </button>
+
+      <button id="nav-inventory" onclick="switchTab('inventory')" class="nav-btn py-2 rounded-2xl flex flex-col items-center justify-center gap-0.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-white/40 dark:hover:bg-slate-800/50 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+        </svg>
+        <span>Inventory</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- CART & CHECKOUT DRAWER -->
+  <div id="cart-drawer-overlay" class="hidden fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm flex items-end justify-center">
+    <div class="w-full max-w-2xl max-h-[90vh] rounded-t-3xl bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base">Current Cart &amp; Checkout</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Adjust quantities, apply discount, or scan items</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="closeCartDrawer(); openScanner('pos');" class="px-3 py-1.5 rounded-xl bg-brand-50 dark:bg-indigo-950 text-brand-600 dark:text-indigo-300 text-xs font-semibold">
+            + Scan Item
+          </button>
+          <button onclick="closeCartDrawer()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-bold">✕</button>
+        </div>
+      </div>
+
+      <div id="cart-items-container" class="flex-1 overflow-y-auto p-4 space-y-2.5"></div>
+
+      <div class="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-950/70 space-y-3">
+        <div class="flex items-center gap-2">
+          <label class="text-xs font-medium text-slate-600 dark:text-slate-300">Discount ($):</label>
+          <input id="cart-discount-input" type="number" min="0" step="0.01" value="0" oninput="renderCartDrawer()" class="w-28 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold" />
+          <div class="ml-auto flex gap-1.5">
+            <button onclick="setPaymentMethod('Cash')" id="pay-btn-Cash" class="pay-method-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-brand-600 text-white">Cash</button>
+            <button onclick="setPaymentMethod('Card')" id="pay-btn-Card" class="pay-method-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-200 dark:bg-slate-800">Card</button>
+            <button onclick="setPaymentMethod('QR Pay')" id="pay-btn-QR Pay" class="pay-method-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-200 dark:bg-slate-800">QR</button>
+          </div>
+        </div>
+
+        <div id="cash-tender-row" class="flex items-center justify-between gap-2 text-xs">
+          <span class="text-slate-600 dark:text-slate-300 font-medium">Cash Received:</span>
+          <div class="flex items-center gap-1.5">
+            <input id="cash-tender-input" type="number" min="0" step="0.01" oninput="updateChangeDisplay()" placeholder="0.00" class="w-28 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-bold text-right" />
+            <span class="text-slate-500">Change:</span>
+            <span id="cash-change-display" class="font-extrabold text-emerald-600 dark:text-emerald-400">$0.00</span>
+          </div>
+        </div>
+
+        <div class="space-y-1 text-xs">
+          <div class="flex justify-between text-slate-500 dark:text-slate-400">
+            <span>Subtotal</span>
+            <span id="summary-subtotal">$0.00</span>
+          </div>
+          <div class="flex justify-between text-slate-500 dark:text-slate-400">
+            <span>Tax (<span id="summary-tax-rate">8</span>%)</span>
+            <span id="summary-tax">$0.00</span>
+          </div>
+          <div class="flex justify-between text-base font-extrabold pt-1 border-t border-slate-200 dark:border-slate-800">
+            <span>Total Due</span>
+            <span id="summary-total" class="text-brand-600 dark:text-indigo-400">$0.00</span>
+          </div>
+        </div>
+
+        <button onclick="completeCheckout()" class="w-full py-3 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md active:scale-[0.99] transition">
+          Complete Sale &amp; Save Receipt
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BARCODE CAMERA SCANNER MODAL -->
+  <div id="scanner-modal" class="hidden fixed inset-0 z-50 bg-slate-950 text-white flex flex-col">
+    <div class="px-4 py-3 flex items-center justify-between border-b border-white/10 bg-slate-900/90">
+      <div>
+        <h3 class="font-bold text-sm">Barcode &amp; QR Scanner</h3>
+        <p id="scanner-mode-hint" class="text-[11px] text-slate-400">Point camera at barcode to add to checkout</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="switchCamera()" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-semibold">Flip Cam</button>
+        <button onclick="closeScanner()" class="px-3 py-1.5 rounded-xl bg-rose-600 text-xs font-bold">Close</button>
+      </div>
+    </div>
+
+    <div class="relative flex-1 bg-black flex items-center justify-center overflow-hidden">
+      <div id="qr-reader" class="w-full h-full"></div>
+      <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+        <div class="w-64 h-48 rounded-2xl border-2 border-indigo-400/90 relative overflow-hidden shadow-[0_0_0_999px_rgba(0,0,0,0.45)]">
+          <div class="scan-beam w-full h-0.5 bg-emerald-400 shadow-[0_0_12px_#34d399]"></div>
+        </div>
+      </div>
+      <div id="scanner-feedback-banner" class="hidden absolute top-4 left-4 right-4 px-4 py-2.5 rounded-2xl bg-emerald-600/95 text-white text-xs font-bold text-center shadow-lg"></div>
+    </div>
+
+    <div class="p-4 bg-slate-900 border-t border-white/10 space-y-3">
+      <div class="flex gap-2">
+        <input id="manual-barcode-input" type="text" placeholder="Enter barcode (e.g. 890123456001)" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-800 border border-white/15 text-xs text-white focus:outline-none" />
+        <button onclick="handleBarcodeLookup(document.getElementById('manual-barcode-input').value.trim())" class="px-4 py-2.5 rounded-xl bg-brand-600 text-xs font-bold">Add</button>
+      </div>
+
+      <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+        <button onclick="handleBarcodeLookup('890123456001')" class="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] shrink-0">Espresso (890...001)</button>
+        <button onclick="handleBarcodeLookup('890123456002')" class="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] shrink-0">Croissant (890...002)</button>
+        <button onclick="handleBarcodeLookup('890123456004')" class="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] shrink-0">Matcha (890...004)</button>
+      </div>
+
+      <button id="scanner-checkout-btn" onclick="closeScanner(); openCartDrawer();" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm">
+        Proceed to Checkout (<span id="scanner-cart-count">0</span>)
+      </button>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT PRODUCT MODAL -->
+  <div id="item-modal-overlay" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h3 id="item-modal-title" class="font-bold text-base">Add Product</h3>
+        <button onclick="closeItemModal()" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">✕</button>
+      </div>
+
+      <input type="hidden" id="prod-edit-id" />
+
+      <div>
+        <label class="text-xs font-semibold block mb-1">Product Name</label>
+        <input id="prod-name" type="text" placeholder="e.g. Caramel Latte" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="text-xs font-semibold block mb-1">Price ($)</label>
+          <input id="prod-price" type="number" step="0.01" min="0" placeholder="4.50" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm" />
+        </div>
+        <div>
+          <label class="text-xs font-semibold block mb-1">Stock Qty</label>
+          <input id="prod-stock" type="number" step="1" min="0" placeholder="25" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm" />
+        </div>
+      </div>
+
+      <div>
+        <label class="text-xs font-semibold block mb-1">Category</label>
+        <input id="prod-category" type="text" placeholder="Beverages, Bakery, Snacks..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm" />
+      </div>
+
+      <div>
+        <label class="text-xs font-semibold block mb-1">Barcode / SKU</label>
+        <div class="flex gap-2">
+          <input id="prod-barcode" type="text" placeholder="Scan or type barcode" class="flex-1 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm" />
+          <button onclick="closeItemModal(); openScanner('inventory');" class="px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold">Scan</button>
+        </div>
+      </div>
+
+      <div class="pt-2 flex gap-2">
+        <button onclick="closeItemModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-200 dark:bg-slate-800 text-xs font-bold">Cancel</button>
+        <button onclick="saveProductForm()" class="flex-1 py-2.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold">Save Item</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settings-modal-overlay" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md max-h-[88vh] overflow-y-auto rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-5">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base">Vantex POS Settings</h3>
+        <button onclick="closeSettingsModal()" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">✕</button>
+      </div>
+
+      <!-- Account -->
+      <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Active Account</p>
+          <p id="settings-user-email" class="text-xs font-bold truncate">cashier@vantexpos.app</p>
+        </div>
+        <button onclick="signOutUser()" class="px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-bold shrink-0">Sign Out</button>
+      </div>
+
+      <!-- Store & Tax -->
+      <div class="space-y-3">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Store &amp; Tax</p>
+        <div>
+          <label class="text-xs font-semibold block mb-1">Store Name</label>
+          <input id="setting-store-name" type="text" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm" />
+        </div>
+        <div>
+          <label class="text-xs font-semibold block mb-1">Tax Rate (%)</label>
+          <input id="setting-tax-rate" type="number" step="0.1" min="0" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm" />
+        </div>
+      </div>
+
+      <!-- Logo -->
+      <div class="space-y-2.5">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Store Logo</p>
+        <div class="flex items-center gap-3">
+          <label class="px-3 py-2 rounded-xl bg-brand-50 dark:bg-indigo-950 text-brand-600 dark:text-indigo-300 text-xs font-bold cursor-pointer">
+            Upload Image
+            <input type="file" accept="image/*" onchange="handleLogoUpload(event)" class="hidden" />
+          </label>
+          <button onclick="setLogoPreset('V')" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">V Badge</button>
+          <button onclick="setLogoPreset('🛒')" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">🛒</button>
+          <button onclick="setLogoPreset('☕')" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">☕</button>
+        </div>
+      </div>
+
+      <!-- Appearance & Theme -->
+      <div class="space-y-2.5">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Appearance &amp; Theme</p>
+        <div class="flex gap-2">
+          <button onclick="setDarkMode(false)" id="theme-light-btn" class="flex-1 py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-800">Light</button>
+          <button onclick="setDarkMode(true)" id="theme-dark-btn" class="flex-1 py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-800">Dark</button>
+        </div>
+        <div class="flex items-center gap-2 pt-1">
+          <button onclick="setAccentTheme('indigo')" class="w-7 h-7 rounded-full bg-indigo-600 ring-2 ring-offset-2 ring-indigo-500"></button>
+          <button onclick="setAccentTheme('emerald')" class="w-7 h-7 rounded-full bg-emerald-600"></button>
+          <button onclick="setAccentTheme('rose')" class="w-7 h-7 rounded-full bg-rose-600"></button>
+          <button onclick="setAccentTheme('amber')" class="w-7 h-7 rounded-full bg-amber-600"></button>
+        </div>
+      </div>
+
+      <!-- Developer Info -->
+      <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs space-y-1">
+        <p class="font-bold">Developer &amp; Build</p>
+        <p class="text-slate-500 dark:text-slate-400">App: Vantex POS v1.0 (Android APK + Web)</p>
+        <p class="text-slate-500 dark:text-slate-400">Built by: Vantex Studio</p>
+      </div>
+
+      <button onclick="saveSettingsModal()" class="w-full py-3 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold">
+        Save Settings
+      </button>
+    </div>
+  </div>
+
+  <!-- RECEIPT MODAL -->
+  <div id="receipt-modal-overlay" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 p-5 space-y-4">
+      <div id="receipt-printable" class="space-y-2 text-xs">
+        <div class="text-center border-b border-dashed border-slate-300 dark:border-slate-700 pb-3">
+          <p id="rec-store-name" class="font-extrabold text-base">Vantex POS</p>
+          <p id="rec-date" class="text-[11px] text-slate-500"></p>
+          <p id="rec-id" class="text-[11px] font-mono text-slate-500"></p>
+        </div>
+        <div id="rec-items" class="space-y-1.5 py-2 border-b border-dashed border-slate-300 dark:border-slate-700"></div>
+        <div class="space-y-1 pt-1">
+          <div class="flex justify-between"><span>Subtotal</span><span id="rec-subtotal"></span></div>
+          <div class="flex justify-between"><span>Tax</span><span id="rec-tax"></span></div>
+          <div class="flex justify-between"><span>Discount</span><span id="rec-discount"></span></div>
+          <div class="flex justify-between font-extrabold text-sm pt-1"><span>Total</span><span id="rec-total"></span></div>
+          <div class="flex justify-between text-slate-500"><span>Payment</span><span id="rec-payment"></span></div>
+        </div>
+      </div>
+
+      <div class="flex gap-2">
+        <button onclick="window.print()" class="flex-1 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold">Print</button>
+        <button onclick="closeReceiptModal()" class="flex-1 py-2.5 rounded-xl bg-brand-600 text-white text-xs font-bold">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OUT OF STOCK ALERT MODAL -->
+  <div id="stock-alert-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base text-rose-600 dark:text-rose-400">Out of Stock Items</h3>
+        <button onclick="closeStockAlertModal()" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">✕</button>
+      </div>
+      <div id="oos-list" class="space-y-2 max-h-64 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- TOAST BANNER -->
+  <div id="toast-box" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-2xl bg-slate-900 text-white text-xs font-semibold shadow-xl"></div>
+
+  <script>
+    const DEFAULT_PRODUCTS = [
+      { id: 'p1', name: 'Signature Espresso', price: 3.50, stock: 30, category: 'Beverages', barcode: '890123456001' },
+      { id: 'p2', name: 'Butter Croissant', price: 4.25, stock: 18, category: 'Bakery', barcode: '890123456002' },
+      { id: 'p3', name: 'Sparkling Water', price: 2.00, stock: 40, category: 'Beverages', barcode: '890123456003' },
+      { id: 'p4', name: 'Iced Matcha Latte', price: 5.20, stock: 14, category: 'Beverages', barcode: '890123456004' },
+      { id: 'p5', name: 'Blueberry Muffin', price: 3.75, stock: 0, category: 'Bakery', barcode: '890123456005' },
+      { id: 'p6', name: 'Roasted Almonds', price: 6.00, stock: 22, category: 'Snacks', barcode: '890123456006' }
+    ];
+
+    const ACCENT_THEMES = {
+      indigo: { 50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca' },
+      emerald: { 50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 500: '#10b981', 600: '#059669', 700: '#047857' },
+      rose: { 50: '#fff1f2', 100: '#ffe4e6', 200: '#fecdd3', 500: '#f43f5e', 600: '#e11d48', 700: '#be123c' },
+      amber: { 50: '#fffbeb', 100: '#fef3c7', 200: '#fde68a', 500: '#f59e0b', 600: '#d97706', 700: '#b45309' }
+    };
+
+    let state = {
+      user: null,
+      products: JSON.parse(localStorage.getItem('vantex_products') || 'null') || DEFAULT_PRODUCTS,
+      orders: JSON.parse(localStorage.getItem('vantex_orders') || '[]'),
+      cart: [],
+      selectedCategory: 'All',
+      paymentMethod: 'Cash',
+      settings: JSON.parse(localStorage.getItem('vantex_settings') || 'null') || {
+        storeName: 'Vantex POS',
+        taxRate: 8,
+        darkMode: false,
+        accent: 'indigo',
+        logoType: 'preset',
+        logoValue: 'V'
+      }
+    };
+
+    let html5QrCode = null;
+    let scannerMode = 'pos';
+    let currentFacingMode = 'environment';
+    let lastScannedCode = '';
+    let lastScanTime = 0;
+
+    function saveState() {
+      localStorage.setItem('vantex_products', JSON.stringify(state.products));
+      localStorage.setItem('vantex_orders', JSON.stringify(state.orders));
+      localStorage.setItem('vantex_settings', JSON.stringify(state.settings));
+      if (state.user) {
+        localStorage.setItem('vantex_user', JSON.stringify(state.user));
+      } else {
+        localStorage.removeItem('vantex_user');
+      }
+    }
+
+    function formatMoney(val) {
+      const n = Number(val || 0);
+      return '$' + n.toFixed(2);
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.add('hidden'), 2400);
+    }
+
+    function playBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.frequency.value = 880;
+        gain.gain.value = 0.08;
+        osc.start();
+        osc.stop(ctx.currentTime + 0.09);
+      } catch (_) {}
+    }
+
+    // AUTHENTICATION
+    function signInWithGoogle() {
+      const statusEl = document.getElementById('auth-status-msg');
+      statusEl.textContent = 'Opening Google account chooser...';
+      // In native Android/WebView or standalone preview without OAuth client ID, allow instant verified session fallback
+      setTimeout(() => {
+        const emailInput = prompt('Enter your Google account email for Vantex POS:', 'vantex.owner@gmail.com');
+        if (!emailInput) {
+          statusEl.textContent = 'Google sign-in cancelled.';
+          return;
+        }
+        completeAuthSession({
+          name: emailInput.split('@')[0],
+          email: emailInput.trim(),
+          provider: 'Google'
+        });
+      }, 200);
+    }
+
+    function signInDemoAccount() {
+      const email = (document.getElementById('demo-account-input').value || 'cashier@vantexpos.app').trim();
+      completeAuthSession({
+        name: email.split('@')[0] || 'Cashier',
+        email,
+        provider: 'Cashier'
+      });
+    }
+
+    function completeAuthSession(userObj) {
+      state.user = userObj;
+      saveState();
+      applyBrandingAndTheme();
+      document.getElementById('auth-gate').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      renderAll();
+      showToast('Signed in as ' + userObj.email);
+    }
+
+    function signOutUser() {
+      state.user = null;
+      saveState();
+      closeSettingsModal();
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('auth-gate').classList.remove('hidden');
+    }
+
+    // THEME & LOGO
+    function setDarkMode(isDark) {
+      state.settings.darkMode = Boolean(isDark);
+      document.documentElement.classList.toggle('dark', state.settings.darkMode);
+      saveState();
+    }
+
+    function setAccentTheme(name) {
+      const pal = ACCENT_THEMES[name] || ACCENT_THEMES.indigo;
+      state.settings.accent = name;
+      const root = document.documentElement;
+      Object.entries(pal).forEach(([k, v]) => root.style.setProperty(`--brand-${k}`, v));
+      saveState();
+    }
+
+    function setLogoPreset(char) {
+      state.settings.logoType = 'preset';
+      state.settings.logoValue = char;
+      applyBrandingAndTheme();
+      saveState();
+    }
+
+    function handleLogoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.settings.logoType = 'image';
+        state.settings.logoValue = reader.result;
+        applyBrandingAndTheme();
+        saveState();
+        showToast('Store logo updated');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderLogoInto(boxId, innerId) {
+      const inner = document.getElementById(innerId);
+      if (!inner) return;
+      if (state.settings.logoType === 'image' && state.settings.logoValue) {
+        inner.outerHTML = `<img id="${innerId}" src="${state.settings.logoValue}" alt="Logo" class="w-full h-full object-cover" />`;
+      } else {
+        const el = document.getElementById(innerId);
+        if (el.tagName === 'IMG') {
+          el.outerHTML = `<span id="${innerId}" class="font-bold text-sm">${state.settings.logoValue || 'V'}</span>`;
+        } else {
+          el.textContent = state.settings.logoValue || 'V';
+        }
+      }
+    }
+
+    function applyBrandingAndTheme() {
+      setDarkMode(state.settings.darkMode);
+      setAccentTheme(state.settings.accent);
+      const name = state.settings.storeName || 'Vantex POS';
+      document.title = name;
+      document.getElementById('header-store-name').textContent = name;
+      document.getElementById('auth-app-title').textContent = name;
+      document.getElementById('rec-store-name').textContent = name;
+      if (state.user) {
+        document.getElementById('header-user-label').textContent = `${state.user.email} (${state.user.provider})`;
+        document.getElementById('settings-user-email').textContent = state.user.email;
+      }
+      renderLogoInto('header-logo-box', 'header-logo-inner');
+      renderLogoInto('auth-logo-box', 'auth-logo-inner');
+    }
+
+    // NAVIGATION
+    function switchTab(tab) {
+      ['pos', 'orders', 'inventory'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('nav-' + t);
+        if (t === tab) {
+          btn.className = 'nav-btn py-2 rounded-2xl flex flex-col items-center justify-center gap-0.5 text-xs font-semibold bg-brand-600 text-white shadow-sm transition';
+        } else {
+          btn.className = 'nav-btn py-2 rounded-2xl flex flex-col items-center justify-center gap-0.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-white/40 dark:hover:bg-slate-800/50 transition';
+        }
+      });
+      document.getElementById('floating-cart-bar').classList.toggle('hidden', tab !== 'pos');
+      if (tab === 'orders') renderReceiptFolders();
+      if (tab === 'inventory') renderInventory();
+    }
+
+    // POS REGISTER & CART
+    function renderCategories() {
+      const cats = ['All', ...new Set(state.products.map(p => p.category || 'General'))];
+      const container = document.getElementById('category-pills');
+      container.innerHTML = cats.map(c => {
+        const active = state.selectedCategory === c;
+        return `<button onclick="selectCategory('${c.replace(/'/g, "\'")}')" class="px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0 transition ${active ? 'bg-brand-600 text-white shadow-sm' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800'}">${c}</button>`;
+      }).join('');
+    }
+
+    function selectCategory(cat) {
+      state.selectedCategory = cat;
+      renderCategories();
+      renderProducts();
+    }
+
+    function renderProducts() {
+      const q = (document.getElementById('pos-search').value || '').toLowerCase().trim();
+      const list = state.products.filter(p => {
+        const matchCat = state.selectedCategory === 'All' || (p.category || 'General') === state.selectedCategory;
+        const matchQuery = !q || p.name.toLowerCase().includes(q) || (p.barcode || '').toLowerCase().includes(q);
+        return matchCat && matchQuery;
+      });
+
+      const grid = document.getElementById('product-grid');
+      if (!list.length) {
+        grid.innerHTML = `<div class="col-span-full text-center py-10 text-xs text-slate-500">No matching products found.</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(p => {
+        const out = Number(p.stock) <= 0;
+        const inCart = state.cart.find(c => c.id === p.id);
+        return `
+          <button onclick="addToCart('${p.id}')" class="text-left p-3.5 rounded-2xl bg-white dark:bg-slate-900 border ${out ? 'border-rose-300 dark:border-rose-900/60 opacity-75' : 'border-slate-200/80 dark:border-slate-800'} flex flex-col justify-between gap-2 active:scale-[0.98] transition relative">
+            ${inCart ? `<span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-brand-600 text-white text-[10px] font-bold">${inCart.qty}</span>` : ''}
+            <div>
+              <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">${p.category || 'Item'}</span>
+              <p class="font-bold text-sm leading-snug mt-0.5 line-clamp-2">${p.name}</p>
+            </div>
+            <div class="flex items-end justify-between pt-1">
+              <span class="font-extrabold text-sm text-brand-600 dark:text-indigo-400">${formatMoney(p.price)}</span>
+              <span class="text-[11px] font-semibold ${out ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'}">${out ? 'Out of Stock' : p.stock + ' left'}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function addToCart(productId) {
+      const prod = state.products.find(p => p.id === productId);
+      if (!prod) return;
+      if (Number(prod.stock) <= 0) {
+        showToast(`Out of stock: ${prod.name}`);
+        updateStockAlerts();
+        return;
+      }
+      const existing = state.cart.find(c => c.id === productId);
+      const currentQty = existing ? existing.qty : 0;
+      if (currentQty + 1 > Number(prod.stock)) {
+        showToast(`Only ${prod.stock} left for ${prod.name}`);
+        return;
+      }
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        state.cart.push({ id: prod.id, name: prod.name, price: Number(prod.price), qty: 1 });
+      }
+      renderCartBar();
+      renderProducts();
+    }
+
+    function updateCartQty(id, delta) {
+      const idx = state.cart.findIndex(c => c.id === id);
+      if (idx === -1) return;
+      const prod = state.products.find(p => p.id === id);
+      const nextQty = state.cart[idx].qty + delta;
+      if (nextQty <= 0) {
+        state.cart.splice(idx, 1);
+      } else if (prod && nextQty > Number(prod.stock)) {
+        showToast(`Max stock reached (${prod.stock})`);
+      } else {
+        state.cart[idx].qty = nextQty;
+      }
+      renderCartBar();
+      renderCartDrawer();
+      renderProducts();
+    }
+
+    function getCartTotals() {
+      const subtotal = state.cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+      const rawDiscount = parseFloat(document.getElementById('cart-discount-input')?.value || '0') || 0;
+      const discount = Math.min(Math.max(0, rawDiscount), subtotal);
+      const taxable = Math.max(0, subtotal - discount);
+      const taxRate = parseFloat(state.settings.taxRate || 0) || 0;
+      const tax = taxable * (taxRate / 100);
+      const total = taxable + tax;
+      const count = state.cart.reduce((s, i) => s + i.qty, 0);
+      return { subtotal, discount, tax, taxRate, total, count };
+    }
+
+    function renderCartBar() {
+      const { total, count } = getCartTotals();
+      const badge = document.getElementById('cart-count-badge');
+      badge.textContent = count;
+      badge.classList.toggle('hidden', count === 0);
+      document.getElementById('cart-sub-summary').textContent = count ? `${count} item(s) ready` : 'No items in cart';
+      document.getElementById('cart-total-pill').textContent = formatMoney(total);
+      document.getElementById('scanner-cart-count').textContent = count;
+    }
+
+    function openCartDrawer() {
+      renderCartDrawer();
+      document.getElementById('cart-drawer-overlay').classList.remove('hidden');
+    }
+
+    function closeCartDrawer() {
+      document.getElementById('cart-drawer-overlay').classList.add('hidden');
+    }
+
+    function setPaymentMethod(method) {
+      state.paymentMethod = method;
+      ['Cash', 'Card', 'QR Pay'].forEach(m => {
+        const btn = document.getElementById('pay-btn-' + m);
+        btn.className = m === method
+          ? 'pay-method-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-brand-600 text-white'
+          : 'pay-method-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-200 dark:bg-slate-800';
+      });
+      document.getElementById('cash-tender-row').classList.toggle('hidden', method !== 'Cash');
+      updateChangeDisplay();
+    }
+
+    function updateChangeDisplay() {
+      const { total } = getCartTotals();
+      const tendered = parseFloat(document.getElementById('cash-tender-input')?.value || '0') || 0;
+      const change = Math.max(0, tendered - total);
+      document.getElementById('cash-change-display').textContent = formatMoney(change);
+    }
+
+    function renderCartDrawer() {
+      const container = document.getElementById('cart-items-container');
+      if (!state.cart.length) {
+        container.innerHTML = `<div class="text-center py-10 text-xs text-slate-500">Cart is empty. Tap items or scan a barcode.</div>`;
+      } else {
+        container.innerHTML = state.cart.map(item => `
+          <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-xs font-bold truncate">${item.name}</p>
+              <p class="text-[11px] text-slate-500">${formatMoney(item.price)} each</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="updateCartQty('${item.id}', -1)" class="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-800 font-bold text-xs">-</button>
+              <span class="text-xs font-bold w-5 text-center">${item.qty}</span>
+              <button onclick="updateCartQty('${item.id}', 1)" class="w-7 h-7 rounded-lg bg-brand-600 text-white font-bold text-xs">+</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const { subtotal, tax, taxRate, total } = getCartTotals();
+      document.getElementById('summary-subtotal').textContent = formatMoney(subtotal);
+      document.getElementById('summary-tax-rate').textContent = taxRate;
+      document.getElementById('summary-tax').textContent = formatMoney(tax);
+      document.getElementById('summary-total').textContent = formatMoney(total);
+      renderCartBar();
+      updateChangeDisplay();
+    }
+
+    function completeCheckout() {
+      if (!state.cart.length) {
+        showToast('Add items before checking out');
+        return;
+      }
+
+      const { subtotal, discount, tax, total } = getCartTotals();
+      const now = new Date();
+      const folderDate = now.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+
+      // Deduct stock
+      state.cart.forEach(cItem => {
+        const prod = state.products.find(p => p.id === cItem.id);
+        if (prod) {
+          prod.stock = Math.max(0, Number(prod.stock) - cItem.qty);
+        }
+      });
+
+      const order = {
+        id: 'VX-' + Date.now().toString().slice(-6),
+        createdAt: now.toISOString(),
+        folderDate,
+        items: state.cart.map(i => ({ ...i })),
+        subtotal,
+        discount,
+        tax,
+        total,
+        paymentMethod: state.paymentMethod,
+        cashier: state.user?.email || 'Cashier'
+      };
+
+      state.orders.unshift(order);
+      state.cart = [];
+      document.getElementById('cart-discount-input').value = '0';
+      document.getElementById('cash-tender-input').value = '';
+      saveState();
+
+      closeCartDrawer();
+      renderAll();
+      openReceiptModal(order.id);
+      updateStockAlerts();
+    }
+
+    // RECEIPT FOLDERS
+    function renderReceiptFolders() {
+      const todayStr = new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+      const todaySales = state.orders
+        .filter(o => o.folderDate === todayStr)
+        .reduce((s, o) => s + Number(o.total || 0), 0);
+
+      document.getElementById('kpi-today-sales').textContent = formatMoney(todaySales);
+      document.getElementById('kpi-total-orders').textContent = state.orders.length;
+
+      const listEl = document.getElementById('receipt-folders-list');
+      if (!state.orders.length) {
+        listEl.innerHTML = `<div class="p-8 text-center rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-500">No receipts yet. Complete a sale to create a date folder.</div>`;
+        return;
+      }
+
+      const groups = {};
+      state.orders.forEach(o => {
+        const key = o.folderDate || 'General Folder';
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(o);
+      });
+
+      listEl.innerHTML = Object.entries(groups).map(([folderName, receipts], index) => {
+        const folderTotal = receipts.reduce((s, r) => s + Number(r.total || 0), 0);
+        const isOpen = index === 0;
+        return `
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
+            <div class="p-3.5 flex items-center justify-between gap-2 bg-slate-50/80 dark:bg-slate-950/50">
+              <button onclick="toggleFolderBody('folder-body-${index}')" class="flex items-center gap-2.5 text-left flex-1 min-w-0">
+                <span class="text-base">📁</span>
+                <div class="min-w-0">
+                  <p class="text-xs font-extrabold truncate">${folderName}</p>
+                  <p class="text-[11px] text-slate-500">${receipts.length} receipt(s) • ${formatMoney(folderTotal)}</p>
+                </div>
+              </button>
+              <button onclick="downloadReceiptFolder('${folderName.replace(/'/g, "\'")}')" class="px-2.5 py-1.5 rounded-xl bg-brand-50 dark:bg-indigo-950 text-brand-600 dark:text-indigo-300 text-[11px] font-bold shrink-0">
+                Save Folder
+              </button>
+            </div>
+            <div id="folder-body-${index}" class="${isOpen ? '' : 'hidden'} divide-y divide-slate-100 dark:divide-slate-800">
+              ${receipts.map(r => `
+                <button onclick="openReceiptModal('${r.id}')" class="w-full px-4 py-2.5 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+                  <div>
+                    <p class="text-xs font-bold">${r.id} • <span class="text-slate-500 font-normal">${r.paymentMethod}</span></p>
+                    <p class="text-[11px] text-slate-400">${new Date(r.createdAt).toLocaleTimeString()}</p>
+                  </div>
+                  <span class="text-xs font-extrabold text-brand-600 dark:text-indigo-400">${formatMoney(r.total)}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleFolderBody(id) {
+      document.getElementById(id)?.classList.toggle('hidden');
+    }
+
+    function triggerJsonDownload(filename, dataObj) {
+      const blob = new Blob([JSON.stringify(dataObj, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Saved ' + filename);
+    }
+
+    function downloadReceiptFolder(folderName) {
+      const items = state.orders.filter(o => o.folderDate === folderName);
+      const safeName = folderName.replace(/[^a-zA-Z0-9_-]/g, '_');
+      triggerJsonDownload(`Vantex_Receipts_${safeName}.json`, { folder: folderName, count: items.length, receipts: items });
+    }
+
+    function exportAllReceiptFolders() {
+      triggerJsonDownload('Vantex_All_Receipt_Folders.json', { exportedAt: new Date().toISOString(), totalReceipts: state.orders.length, receipts: state.orders });
+    }
+
+    function openReceiptModal(orderId) {
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order) return;
+      document.getElementById('rec-store-name').textContent = state.settings.storeName || 'Vantex POS';
+      document.getElementById('rec-date').textContent = new Date(order.createdAt).toLocaleString();
+      document.getElementById('rec-id').textContent = 'Receipt #' + order.id;
+      document.getElementById('rec-items').innerHTML = order.items.map(i => `
+        <div class="flex justify-between">
+          <span>${i.qty} × ${i.name}</span>
+          <span>${formatMoney(i.qty * i.price)}</span>
+        </div>
+      `).join('');
+      document.getElementById('rec-subtotal').textContent = formatMoney(order.subtotal);
+      document.getElementById('rec-tax').textContent = formatMoney(order.tax);
+      document.getElementById('rec-discount').textContent = '-' + formatMoney(order.discount);
+      document.getElementById('rec-total').textContent = formatMoney(order.total);
+      document.getElementById('rec-payment').textContent = order.paymentMethod;
+      document.getElementById('receipt-modal-overlay').classList.remove('hidden');
+    }
+
+    function closeReceiptModal() {
+      document.getElementById('receipt-modal-overlay').classList.add('hidden');
+    }
+
+    // INVENTORY & OUT OF STOCK ALERTS
+    function renderInventory() {
+      document.getElementById('inv-summary-text').textContent = `${state.products.length} products in catalog`;
+      const list = document.getElementById('inventory-list');
+      list.innerHTML = state.products.map(p => {
+        const out = Number(p.stock) <= 0;
+        return `
+          <div class="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <p class="text-xs font-bold truncate">${p.name}</p>
+                ${out ? `<span class="px-1.5 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400 text-[10px] font-bold">Out of Stock</span>` : ''}
+              </div>
+              <p class="text-[11px] text-slate-500">${formatMoney(p.price)} • Stock: ${p.stock} • SKU: ${p.barcode || 'N/A'}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="openItemModal('${p.id}')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">Edit</button>
+              <button onclick="deleteProduct('${p.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 text-xs font-semibold">Del</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openItemModal(editId = null, prefillBarcode = '') {
+      document.getElementById('prod-edit-id').value = editId || '';
+      if (editId) {
+        const prod = state.products.find(p => p.id === editId);
+        if (!prod) return;
+        document.getElementById('item-modal-title').textContent = 'Edit Product';
+        document.getElementById('prod-name').value = prod.name;
+        document.getElementById('prod-price').value = prod.price;
+        document.getElementById('prod-stock').value = prod.stock;
+        document.getElementById('prod-category').value = prod.category || '';
+        document.getElementById('prod-barcode').value = prod.barcode || '';
+      } else {
+        document.getElementById('item-modal-title').textContent = 'Add Product';
+        document.getElementById('prod-name').value = '';
+        document.getElementById('prod-price').value = '';
+        document.getElementById('prod-stock').value = '10';
+        document.getElementById('prod-category').value = 'General';
+        document.getElementById('prod-barcode').value = prefillBarcode || '';
+      }
+      document.getElementById('item-modal-overlay').classList.remove('hidden');
+    }
+
+    function closeItemModal() {
+      document.getElementById('item-modal-overlay').classList.add('hidden');
+    }
+
+    function saveProductForm() {
+      const id = document.getElementById('prod-edit-id').value;
+      const name = document.getElementById('prod-name').value.trim();
+      const price = parseFloat(document.getElementById('prod-price').value);
+      const stock = parseInt(document.getElementById('prod-stock').value, 10);
+      const category = document.getElementById('prod-category').value.trim() || 'General';
+      const barcode = document.getElementById('prod-barcode').value.trim();
+
+      if (!name || isNaN(price) || isNaN(stock)) {
+        showToast('Enter valid name, price, and stock');
+        return;
+      }
+
+      if (id) {
+        const prod = state.products.find(p => p.id === id);
+        if (prod) {
+          Object.assign(prod, { name, price, stock: Math.max(0, stock), category, barcode });
+        }
+      } else {
+        state.products.unshift({
+          id: 'p_' + Date.now(),
+          name,
+          price,
+          stock: Math.max(0, stock),
+          category,
+          barcode
+        });
+      }
+
+      saveState();
+      closeItemModal();
+      renderAll();
+      showToast('Product saved');
+    }
+
+    function deleteProduct(id) {
+      state.products = state.products.filter(p => p.id !== id);
+      state.cart = state.cart.filter(c => c.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    function updateStockAlerts() {
+      const oos = state.products.filter(p => Number(p.stock) <= 0);
+      const badge = document.getElementById('oos-badge');
+      badge.textContent = oos.length;
+      badge.classList.toggle('hidden', oos.length === 0);
+      if (oos.length > 0) {
+        showToast(`Out of stock alert: ${oos.length} item(s) at 0 stock`);
+      }
+    }
+
+    function openStockAlertModal() {
+      const oos = state.products.filter(p => Number(p.stock) <= 0);
+      const list = document.getElementById('oos-list');
+      list.innerHTML = oos.length
+        ? oos.map(p => `
+            <div class="p-3 rounded-2xl bg-rose-500/10 flex items-center justify-between gap-2">
+              <div>
+                <p class="text-xs font-bold">${p.name}</p>
+                <p class="text-[11px] text-rose-600 dark:text-rose-400">Stock: 0</p>
+              </div>
+              <button onclick="closeStockAlertModal(); openItemModal('${p.id}');" class="px-3 py-1.5 rounded-xl bg-brand-600 text-white text-xs font-bold">Restock</button>
+            </div>
+          `).join('')
+        : `<p class="text-xs text-slate-500 py-4 text-center">All products currently have stock available.</p>`;
+      document.getElementById('stock-alert-modal').classList.remove('hidden');
+    }
+
+    function closeStockAlertModal() {
+      document.getElementById('stock-alert-modal').classList.add('hidden');
+    }
+
+    // CAMERA BARCODE SCANNER
+    async function openScanner(mode = 'pos') {
+      scannerMode = mode;
+      document.getElementById('scanner-mode-hint').textContent = mode === 'inventory'
+        ? 'Scan barcode to fill Inventory SKU field'
+        : 'Point camera at barcode to add item to checkout';
+      document.getElementById('scanner-modal').classList.remove('hidden');
+      renderCartBar();
+
+      if (window.Html5Qrcode) {
+        try {
+          if (!html5QrCode) {
+            html5QrCode = new Html5Qrcode('qr-reader');
+          }
+          await html5QrCode.start(
+            { facingMode: currentFacingMode },
+            { fps: 12, qrbox: { width: 240, height: 160 } },
+            (decodedText) => {
+              const now = Date.now();
+              if (decodedText === lastScannedCode && now - lastScanTime < 1500) return;
+              lastScannedCode = decodedText;
+              lastScanTime = now;
+              handleBarcodeLookup(decodedText);
+            },
+            () => {}
+          );
+        } catch (err) {
+          showToast('Camera unavailable; use manual barcode input below');
+        }
+      }
+    }
+
+    async function switchCamera() {
+      currentFacingMode = currentFacingMode === 'environment' ? 'user' : 'environment';
+      if (html5QrCode && html5QrCode.isScanning) {
+        await html5QrCode.stop();
+      }
+      openScanner(scannerMode);
+    }
+
+    async function closeScanner() {
+      if (html5QrCode && html5QrCode.isScanning) {
+        try {
+          await html5QrCode.stop();
+        } catch (_) {}
+      }
+      document.getElementById('scanner-modal').classList.add('hidden');
+    }
+
+    function handleBarcodeLookup(code) {
+      if (!code) return;
+      playBeep();
+      if (navigator.vibrate) navigator.vibrate(60);
+
+      if (scannerMode === 'inventory') {
+        closeScanner();
+        openItemModal(null, code);
+        return;
+      }
+
+      const prod = state.products.find(p => (p.barcode || '').trim() === code.trim());
+      const banner = document.getElementById('scanner-feedback-banner');
+      if (prod) {
+        if (Number(prod.stock) <= 0) {
+          banner.className = 'absolute top-4 left-4 right-4 px-4 py-2.5 rounded-2xl bg-rose-600 text-white text-xs font-bold text-center shadow-lg';
+          banner.textContent = `Out of stock: ${prod.name}`;
+          banner.classList.remove('hidden');
+          return;
+        }
+        addToCart(prod.id);
+        banner.className = 'absolute top-4 left-4 right-4 px-4 py-2.5 rounded-2xl bg-emerald-600/95 text-white text-xs font-bold text-center shadow-lg';
+        banner.textContent = `Added ${prod.name} (${formatMoney(prod.price)})`;
+        banner.classList.remove('hidden');
+        renderCartBar();
+      } else {
+        banner.className = 'absolute top-4 left-4 right-4 px-4 py-2.5 rounded-2xl bg-amber-600 text-white text-xs font-bold text-center shadow-lg';
+        banner.innerHTML = `Unknown barcode: ${code} — <button onclick="closeScanner(); openItemModal(null, '${code.replace(/'/g, "\'")}');" class="underline font-extrabold">Add Item</button>`;
+        banner.classList.remove('hidden');
+      }
+    }
+
+    // SETTINGS MODAL
+    function openSettingsModal() {
+      document.getElementById('setting-store-name').value = state.settings.storeName || 'Vantex POS';
+      document.getElementById('setting-tax-rate').value = state.settings.taxRate ?? 8;
+      document.getElementById('settings-modal-overlay').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settings-modal-overlay').classList.add('hidden');
+    }
+
+    function saveSettingsModal() {
+      state.settings.storeName = document.getElementById('setting-store-name').value.trim() || 'Vantex POS';
+      state.settings.taxRate = parseFloat(document.getElementById('setting-tax-rate').value) || 0;
+      saveState();
+      applyBrandingAndTheme();
+      closeSettingsModal();
+      renderCartDrawer();
+      showToast('Settings saved');
+    }
+
+    function renderAll() {
+      renderCategories();
+      renderProducts();
+      renderCartBar();
+      renderReceiptFolders();
+      renderInventory();
+      updateStockAlerts();
+    }
+
+    // INIT
+    (function init() {
+      applyBrandingAndTheme();
+      const savedUser = JSON.parse(localStorage.getItem('vantex_user') || 'null');
+      if (savedUser && savedUser.email) {
+        state.user = savedUser;
+        applyBrandingAndTheme();
+        document.getElementById('auth-gate').classList.add('hidden');
+        document.getElementById('app-shell').classList.remove('hidden');
+        renderAll();
+      }
+    })();
+  </script>
+</body>
+</html>
